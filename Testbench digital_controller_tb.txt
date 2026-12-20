@@ -1,0 +1,65 @@
+// Testbench: digital_controller_tb
+// Description: Stimulus and waveform generation for digital_controller
+
+`timescale 1ns / 1ps
+
+module digital_controller_tb;
+
+    // Testbench Signals
+    reg        clk;
+    reg        rst;
+    reg        start;
+    reg        data_valid;
+    wire [1:0] state_out;
+    wire       busy;
+    wire       done;
+
+    // Instantiate the Design Under Test (DUT)
+    digital_controller uut (
+        .clk(clk),
+        .rst(rst),
+        .start(start),
+        .data_valid(data_valid),
+        .state_out(state_out),
+        .busy(busy),
+        .done(done)
+    );
+
+    // Clock Generation (10ns period -> 100 MHz)
+    always #5 clk = ~clk;
+
+    // Test Stimulus
+    initial begin
+        // Setup waveform dump for GTKWave / EDA Playground
+        $dumpfile("waveform.vcd");
+        $dumpvars(0, digital_controller_tb);
+
+        // Monitor signals in console
+        $monitor("Time=%0t | rst=%b start=%b data_valid=%b | state=%b busy=%b done=%b",
+                 $time, rst, start, data_valid, state_out, busy, done);
+
+        // Initialize inputs
+        clk        = 0;
+        rst        = 1;
+        start      = 0;
+        data_valid = 0;
+
+        // Release reset
+        #15 rst = 0;
+
+        // Trigger start signal to move IDLE -> LOAD
+        #10 start = 1;
+        #10 start = 0;
+
+        // Wait one cycle in LOAD, then assert data_valid -> PROCESS -> DONE
+        #15 data_valid = 1;
+        #10 data_valid = 0;
+
+        // Wait for controller to return to IDLE
+        #30;
+
+        // Finish simulation
+        $finish;
+    end
+
+endmodule
